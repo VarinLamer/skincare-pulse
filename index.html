@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Skincare Competitor Monitor</title>
+<style>
+:root { color-scheme: light dark; --color-fg: #16151a; --color-fg-muted: #5f5c66; --color-bg: #f6f5f3; --color-panel: #ffffff;
+  --color-border-line: #e4e1dc; --color-danger: #c92a2a; --font-anthropic-sans: system-ui; }
+@media (prefers-color-scheme: dark) { :root { --color-fg: #f1f0ee; --color-fg-muted: #a8a5ad; --color-bg: #17161a; --color-panel: #201f24;
+  --color-border-line: #34323a; } }
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
+body { max-width: 1240px; margin: 0 auto; padding: 0 24px 64px; }
+.dash-skeleton { opacity: .5; }
+</style>
+<script src="data.js"></script>
+<script>
+(function () {
+  const fmt = (s) => (v) => {
+    if (v == null || isNaN(v)) return '';
+    if (s === ',') return Math.round(v).toLocaleString('en-US');
+    if (s === '.0%') return Math.round(v * 100) + '%';
+    if (s === '.1f') return (+v).toFixed(1);
+    if (s === '.1~f') return String(+(+v).toFixed(1));
+    if (s === '.2~s' || s === '.3~s') { const a = Math.abs(v); return a >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : a >= 1e3 ? +(v / 1e3).toFixed(1) + 'K' : String(Math.round(v)); }
+    return String(v);
+  };
+  window.d3 = { format: fmt, sum: (a, f) => a.reduce((s, x) => s + (+(f ? f(x) : x) || 0), 0),
+    max: (a, f) => { const v = a.map(f || ((x) => x)).filter((x) => x != null); return v.length ? Math.max(...v) : undefined; },
+    rollup: (a, r, k) => { const m = new Map(); a.forEach((x) => { const kk = k(x); m.set(kk, (m.get(kk) || []).concat([x])); }); for (const [kk, v] of m) m.set(kk, r(v)); return m; } };
+  const calcs = {}, draws = [], cache = {};
+  window.dash = {
+    calc: (n, o) => { calcs[n] = o; },
+    draw: (n, f) => draws.push([n, f]),
+    data: (n) => {
+      if (window.__D[n]) return { status: 'ok', data: window.__D[n] };
+      if (!(n in cache)) { const c = calcs[n]; cache[n] = c ? c.fn(...c.inputs.map((i) => window.__D[i] || [])) : []; }
+      return { status: 'ok', data: cache[n] };
+    },
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    for (const [n, f] of draws) document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => { try { f(el); } catch (e) { console.error(n, e); } });
+  });
+})();
+</script>
+</head>
+<body>
+<style>
+.cp { --acc: #5B4CF0; --acc-t: color-mix(in srgb, #5B4CF0 72%, var(--color-fg)); --warn: #D9480F;
+  --ink: var(--color-fg); --mut: var(--color-fg-muted); --line: var(--color-border-line); --paper: var(--color-panel);
+  --soft: color-mix(in srgb, var(--color-fg) 5%, var(--color-panel)); --r: 16px;
+  --disp: -apple-system, "SF Pro Display", BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "Sukhumvit Set", "Leelawadee UI", var(--font-anthropic-sans), sans-serif;
+  --txt: -apple-system, "SF Pro Text", BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Sukhumvit Set", "Leelawadee UI", var(--font-anthropic-sans), sans-serif;
+  font: 15px/1.55 var(--txt); color: var(--ink); -webkit-font-smoothing: antialiased; }
+.cp * { box-sizing: border-box; } .cp p, .cp h1, .cp h2, .cp h3, .cp h4 { margin: 0; } .cp ul { list-style: none; margin: 0; padding: 0; }
+.cp a { color: inherit; text-decoration: none; }
+.cp h1, .cp h2, .cp h3, .cp h4, .cp .kpi b, .cp .head b { font-family: var(--disp); font-weight: 650; letter-spacing: -.025em; }
+.cp .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cp .ic.lg { width: 26px; height: 26px; color: var(--acc-t); }
+.cp .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mut); font-weight: 600; }
+.cp :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
+.cp-nav { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 20px; min-height: 60px; padding: 0 4px;
+  background: color-mix(in srgb, var(--color-bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); }
+.cp-mark { font: 650 18px var(--disp); letter-spacing: -.02em; white-space: nowrap; } .cp-mark b { color: var(--acc-t); font-weight: 650; margin-left: .18em; }
+.cp-jump { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; }
+.cp-jump button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 8px; border: 0; border-radius: 999px; background: none;
+  color: var(--mut); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
+.cp-jump button:first-child { padding-left: 14px; } .cp-jump button:hover { background: var(--soft); color: var(--ink); }
+.cp-upd { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mut); white-space: nowrap; }
+.cp-upd i { width: 8px; height: 8px; border-radius: 50%; background: #2F9E44; box-shadow: 0 0 0 4px color-mix(in srgb, #2F9E44 18%, transparent); }
+.cp .logo { --sz: 52px; width: var(--sz); height: var(--sz); flex: none; border-radius: 50%; overflow: hidden; display: inline-grid; place-items: center;
+  background: #fff; color: #111; font-weight: 700; box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--b, var(--line)); }
+.cp .logo img { width: 100%; height: 100%; object-fit: cover; }
+.cp .logo.xs { --sz: 24px; font-size: 10px; box-shadow: 0 0 0 1.5px var(--b); } .cp .logo.s { --sz: 28px; font-size: 11px; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--b); }
+.cp .logo.xl { --sz: 96px; font-size: 28px; box-shadow: 0 0 0 5px var(--paper), 0 0 0 7px var(--b); }
+.cp-hero { padding: 56px 0 24px; }
+.cp-hero h1 { font-size: clamp(36px, 5.6vw, 68px); line-height: 1.02; letter-spacing: -.045em; margin: 16px 0 18px; }
+.cp-hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--acc-t), color-mix(in srgb, #C026D3 72%, var(--color-fg))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cp-lede { max-width: 640px; font-size: 17px; color: var(--mut); }
+.cp-range { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 4px; padding: 7px 14px; border-radius: 999px; font-size: 14px; color: var(--color-fg); background: color-mix(in srgb, var(--acc-t) 10%, transparent); border: 1px solid color-mix(in srgb, var(--acc-t) 28%, transparent); }
+.cp-range b { font-weight: 700; } .cp-range span { color: var(--mut); }
+.cp-heads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 32px; }
+.cp .head { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 20px 22px; }
+.cp .head::before { content: ""; position: absolute; left: 22px; top: -1px; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--b); }
+.cp .head span { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); font-weight: 600; }
+.cp .head b { display: block; font-size: 26px; margin: 6px 0 2px; color: color-mix(in srgb, var(--b) 78%, var(--color-fg)); } .cp .head p { color: var(--mut); font-size: 14px; }
+.cp-sec { margin: 48px 0; } .cp-sechead { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 18px; }
+.cp-sechead h2 { font-size: 28px; line-height: 1.15; } .cp-sechead p { color: var(--mut); font-size: 14px; margin-top: 2px; }
+.cp .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; }
+.cp .warn { background: color-mix(in srgb, var(--warn) 5%, var(--paper)); } .cp .warn .ic.lg { color: color-mix(in srgb, var(--warn) 80%, var(--color-fg)); }
+.cp-two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; align-items: start; }
+.cp-glance { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.cp .gcard { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px;
+  padding: 22px; position: relative; overflow: hidden; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.cp .gcard::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--b); }
+.cp .gcard:hover { border-color: color-mix(in srgb, var(--b) 45%, var(--line)); box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--b) 80%, transparent); }
+.cp .gcard:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.cp .ghead { display: flex; align-items: center; gap: 14px; padding-right: 84px; position: relative; } .cp .ghead > div { min-width: 0; }
+.cp .ghead h3 { font-size: 22px; white-space: nowrap; } .cp .ghead p { font-size: 13px; color: var(--mut); }
+.cp .go { position: absolute; right: 0; top: -2px; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--b) 78%, var(--color-fg)); white-space: nowrap; }
+.cp .kpis { display: grid; gap: 10px; } .cp .k4 { grid-template-columns: 1fr 1fr; } .cp .k5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.cp .kpi { background: var(--soft); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.cp .kpi span { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp .kpi b { display: block; font-size: 24px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.cp .topmove { border-top: 1px solid var(--line); padding-top: 12px; } .cp .topmove span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: color-mix(in srgb, var(--b) 78%, var(--color-fg)); }
+.cp .topmove p { margin-top: 4px; font-weight: 600; }
+.cp-pcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.cp .pcol { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; border-top: 3px solid var(--b); }
+.cp .pcol h3 { display: flex; align-items: center; gap: 10px; font-size: 19px; margin-bottom: 8px; }
+.cp .item { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); } .cp .item:last-child { border-bottom: 0; padding-bottom: 0; }
+.cp .txt { flex: 1; min-width: 0; } .cp .t { font-weight: 600; line-height: 1.4; } .cp .dt { color: var(--mut); font-size: 13.5px; margin-top: 3px; }
+.cp .who { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--mut); margin-bottom: 4px; } .cp .who i { width: 8px; height: 8px; border-radius: 50%; }
+.cp .ref { flex: none; width: 58px; height: 72px; border-radius: 10px; overflow: hidden; background: var(--soft); }
+.cp .ref img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; } .cp .ref:hover img { transform: scale(1.06); }
+.cp .empty { color: var(--mut); font-size: 13.5px; padding: 12px 0; }
+.cp .mixrow { display: grid; grid-template-columns: 110px 1fr 28px; align-items: center; gap: 12px; margin: 12px 0; }
+.cp .mixlab { font-weight: 600; font-size: 14px; } .cp .mixn { font-size: 12px; color: var(--mut); text-align: right; }
+.cp .bar { display: flex; gap: 3px; height: 34px; } .cp .seg { display: flex; align-items: center; padding-left: 8px; border-radius: 8px; color: #fff; font-size: 11px; font-weight: 700; min-width: 6px; }
+.cp .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; font-size: 12.5px; color: var(--mut); }
+.cp .legend span { display: flex; align-items: center; gap: 6px; } .cp .legend i { width: 10px; height: 10px; border-radius: 3px; }
+.cp .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 14px; overflow-x: auto; padding: 2px 2px 16px; scroll-snap-type: x mandatory; }
+.cp .post { scroll-snap-align: start; display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+.cp .post:hover { border-color: color-mix(in srgb, var(--color-fg) 22%, var(--line)); box-shadow: 0 8px 24px -16px rgba(0,0,0,.35); }
+.cp .media { position: relative; aspect-ratio: 4/5; background: var(--soft); overflow: hidden; } .cp .media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cp .noimg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mut); font-size: 13px; }
+.cp .pill { position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(15,12,10,.62); color: #fff; backdrop-filter: blur(6px); }
+.cp .pill.r { left: auto; right: 10px; }
+.cp .pb { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.cp .cat { align-self: flex-start; font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--c) 80%, var(--color-fg)); background: color-mix(in srgb, var(--c) 13%, transparent); padding: 2px 9px; border-radius: 999px; }
+.cp .cap { font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cp .meta { margin-top: auto; display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); white-space: nowrap; }
+.cp-brand { margin: 72px 0; scroll-margin-top: 72px; }
+.cp .bhead { display: grid; grid-template-columns: auto 1fr; gap: 20px 28px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 24px; padding: 30px; position: relative; overflow: hidden; }
+.cp .bhead::before { content: ""; position: absolute; right: -120px; top: -160px; width: 520px; height: 420px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--b) 16%, transparent), transparent); pointer-events: none; }
+.cp .bmeta { position: relative; } .cp .bmeta h2 { font-size: 46px; line-height: 1.05; margin: 4px 0; }
+.cp .tag { color: color-mix(in srgb, var(--b) 78%, var(--color-fg)); font-weight: 600; }
+.cp .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cp .chip { font-size: 12.5px; padding: 5px 12px; border-radius: 999px; background: var(--soft); color: var(--mut); transition: background .2s, color .2s; }
+.cp a.chip:hover { background: color-mix(in srgb, var(--b) 14%, var(--paper)); color: var(--ink); }
+.cp .bhead .kpis { grid-column: 1 / -1; position: relative; }
+.cp .grid5 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
+.cp .block { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 22px 24px; }
+.cp .block header { display: flex; gap: 12px; align-items: flex-start; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.cp .block header .ic { width: 34px; height: 34px; padding: 7px; border-radius: 8px; color: color-mix(in srgb, var(--tone, var(--b)) 80%, var(--color-fg)); background: color-mix(in srgb, var(--tone, var(--b)) 12%, transparent); }
+.cp .block h3 { font-size: 19px; line-height: 1.25; } .cp .block header p { font-size: 13px; color: var(--mut); }
+.cp .count { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--mut); background: var(--soft); border-radius: 999px; padding: 2px 9px; }
+.cp .b-promo { --tone: #D6336C; } .cp .b-watch { --tone: var(--warn); background: color-mix(in srgb, var(--warn) 5%, var(--paper)); }
+.cp .block.wide { grid-column: 1 / -1; } .cp .block.wide ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+.cp .block.wide .item:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+.cp .gal-head { display: flex; align-items: baseline; gap: 14px; margin: 30px 0 12px; } .cp .gal-head h3 { font-size: 20px; } .cp .gal-head p { color: var(--mut); font-size: 13px; }
+.cp .scroll { overflow-x: auto; } .cp table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cp th, .cp td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; } .cp th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); font-weight: 600; }
+.cp .num { text-align: right; font-variant-numeric: tabular-nums; } .cp td a { color: var(--acc-t); }
+.cp-foot { color: var(--mut); font-size: 13px; max-width: 780px; padding: 20px 0 40px; }
+.cp .err { color: var(--color-danger, #c0392f); }
+.cp [hidden] { display: none !important; }
+.cp .mixrow.ours .mixlab { color: color-mix(in srgb, #1E8E3E 80%, var(--color-fg)); }
+.cp-jump button.ours { color: color-mix(in srgb, #1E8E3E 80%, var(--color-fg)); background: color-mix(in srgb, #1E8E3E 10%, transparent); font-weight: 600; margin-left: 6px; }
+.cp .sbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 0; padding: 8px 10px 8px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+.cp .sbar:focus-within { border-color: color-mix(in srgb, var(--b, var(--acc)) 55%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--b, var(--acc)) 14%, transparent); }
+.cp .sbar .ic { color: var(--mut); }
+.cp .sbar input { flex: 1 1 220px; min-width: 0; min-height: 40px; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; }
+.cp .sbar input::placeholder { color: var(--mut); }
+.cp .hits { font-size: 12.5px; font-weight: 600; color: var(--mut); white-space: nowrap; }
+.cp .kq { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; padding-top: 2px; }
+.cp .kq button, .cp .pfil button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--mut); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.cp .kq button:hover, .cp .pfil button:hover { color: var(--ink); background: var(--soft); }
+.cp .kq span { font-size: 12px; color: var(--mut); align-self: center; margin-right: 2px; }
+.cp .pfil { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.cp .pfil button { display: inline-flex; align-items: center; gap: 6px; } .cp .pfil button i { width: 8px; height: 8px; border-radius: 50%; }
+.cp .pfil button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.cp .allhidden::after { content: "No matches for this keyword"; display: block; color: var(--mut); font-size: 13px; padding: 10px 0; grid-column: 1 / -1; }
+.cp .deals { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; margin-top: 16px; }
+.cp .deal { display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+.cp .deal:hover { border-color: color-mix(in srgb, var(--b) 45%, var(--line)); box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--b) 80%, transparent); }
+.cp .deal.ended { opacity: .62; }
+.cp .dimg { position: relative; display: block; aspect-ratio: 1 / 1; background: var(--soft); overflow: hidden; }
+.cp .dimg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .35s; } .cp a.dimg:hover img { transform: scale(1.04); }
+.cp .disc { position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 999px; background: #D6336C; color: #fff; font: 700 13px var(--disp); letter-spacing: -.01em; }
+.cp .db { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; flex: 1; }
+.cp .dtop { display: flex; align-items: center; gap: 7px; font-size: 12px; } .cp .dbrand { font-weight: 600; }
+.cp .dtype { margin-left: auto; font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--b) 80%, var(--color-fg)); background: color-mix(in srgb, var(--b) 12%, transparent); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.cp .dprod { font: 600 15px/1.35 var(--txt); letter-spacing: 0; }
+.cp .price { display: flex; align-items: baseline; gap: 8px; } .cp .price b { font: 700 26px/1.1 var(--disp); letter-spacing: -.03em; color: color-mix(in srgb, #D6336C 85%, var(--color-fg)); font-variant-numeric: tabular-nums; }
+.cp .price b.nop { font-size: 16px; color: var(--ink); } .cp .price s { color: var(--mut); font-size: 14px; }
+.cp .gift { font-size: 13px; line-height: 1.45; background: color-mix(in srgb, #2F9E44 8%, transparent); border-radius: 10px; padding: 7px 10px; }
+.cp .gl { display: block; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: color-mix(in srgb, #2F9E44 80%, var(--color-fg)); }
+.cp .dnote { font-size: 12.5px; color: var(--mut); }
+.cp .dmeta { margin-top: auto; padding-top: 6px; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--mut); }
+.cp .chan { font-weight: 600; color: var(--ink); } .cp .deal.ended .when { color: var(--warn); }
+.cp-ours .bhead { border-color: color-mix(in srgb, var(--b) 40%, var(--line)); background: color-mix(in srgb, var(--b) 4%, var(--paper)); }
+.cp .ourtag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #fff; background: var(--b); padding: 3px 10px; border-radius: 999px; }
+.cp .cmpcard { margin-top: 16px; }
+.cp .ranks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.cp .rank { background: var(--soft); border-radius: 12px; padding: 10px 12px; } .cp .rank span { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); font-weight: 600; }
+.cp .rank b { font: 650 26px/1.2 var(--disp); } .cp .rank i { font-style: normal; font-size: 13px; color: var(--mut); margin-left: 4px; }
+.cp .rank.good b { color: color-mix(in srgb, #2F9E44 85%, var(--color-fg)); } .cp .rank.bad b { color: color-mix(in srgb, var(--warn) 85%, var(--color-fg)); }
+.cp .cmp { overflow-x: auto; } .cp .cr { display: grid; grid-template-columns: 150px repeat(5, minmax(96px, 1fr)); gap: 12px; align-items: center; padding: 9px 10px; border-bottom: 1px solid var(--line); min-width: 680px; }
+.cp .ch span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); font-weight: 600; }
+.cp .cr.ours { background: color-mix(in srgb, var(--b) 9%, transparent); border-radius: 10px; border-bottom-color: transparent; font-weight: 600; }
+.cp .cn { display: flex; align-items: center; gap: 8px; } .cp .cn i { width: 9px; height: 9px; border-radius: 50%; background: var(--b); }
+.cp .cv { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; } .cp .cv em { display: block; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--b) 70%, transparent); }
+.cp .dealhead { display: flex; align-items: baseline; gap: 14px; margin: 30px 0 0; } .cp .dealhead h3 { font-size: 20px; } .cp .dealhead p { color: var(--mut); font-size: 13px; }
+@media (max-width: 900px) { .cp .ranks { grid-template-columns: repeat(2, 1fr); } .cp-heads, .cp-glance, .cp-pcols, .cp-two, .cp .grid5 { grid-template-columns: 1fr; } .cp .k5 { grid-template-columns: repeat(2, 1fr); }
+  .cp .block.wide ul { grid-template-columns: 1fr; } .cp-upd { display: none; } .cp .bmeta h2 { font-size: 34px; } .cp .bhead { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .cp * { transition: none !important; scroll-behavior: auto !important; } }
+/* deal cards: one card per post, products listed inside */
+.cp .chgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cp .chcol { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; min-width: 0; }
+.cp .chhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cp .chhead h4 { font-size: 17px; } .cp .chhead p { font-size: 12.5px; color: var(--mut); }
+.cp .ch-online { border-top: 3px solid #7C5CFC; } .cp .ch-offline { border-top: 3px solid #E08A00; }
+.cp .chsum { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.cp .chsum span { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--mut); }
+.cp .chsum span.on { color: var(--ink); font-weight: 600; }
+.cp .deals { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.cp .deal { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); transition: border-color .2s; }
+.cp .deal:hover { border-color: color-mix(in srgb, var(--b) 45%, var(--line)); }
+.cp .deal.ended { opacity: .6; }
+.cp .dthumb { position: relative; flex: none; width: 92px; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: var(--soft); display: block; }
+.cp .dthumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cp .dthumb .pill { top: 6px; left: 6px; font-size: 10px; padding: 2px 7px; }
+.cp .db { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cp .dtop { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 12px; } .cp .dbrand { font-weight: 600; }
+.cp .dch { font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--b) 80%, var(--color-fg)); background: color-mix(in srgb, var(--b) 12%, transparent); padding: 2px 8px; border-radius: 999px; }
+.cp .when { margin-left: auto; color: var(--mut); white-space: nowrap; } .cp .deal.ended .when { color: var(--warn); }
+.cp .dprod { font: 600 15px/1.35 var(--txt); letter-spacing: 0; }
+.cp .dl li { padding: 6px 0; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 4px; } .cp .dl li:first-child { border-top: 0; padding-top: 0; }
+.cp .dlp { font-size: 13px; line-height: 1.4; }
+.cp .price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.cp .price b { font: 700 20px/1.15 var(--disp); letter-spacing: -.02em; color: color-mix(in srgb, #D6336C 85%, var(--color-fg)); font-variant-numeric: tabular-nums; }
+.cp .price b.nop { font-size: 14px; color: var(--ink); } .cp .price s { color: var(--mut); font-size: 13px; }
+.cp .disc { font: 700 11.5px var(--disp); color: #fff; background: #D6336C; padding: 2px 8px; border-radius: 999px; }
+.cp .gift { font-size: 12.5px; line-height: 1.45; background: color-mix(in srgb, #2F9E44 8%, transparent); border-radius: 8px; padding: 5px 9px; }
+.cp .gl { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: color-mix(in srgb, #2F9E44 80%, var(--color-fg)); }
+.cp .dnote { font-size: 12.5px; color: var(--mut); }
+/* highlights + steps */
+.cp .hlhead { display: flex; align-items: baseline; gap: 14px; margin: 28px 0 12px; } .cp .hlhead h3 { font-size: 22px; } .cp .hlhead p { color: var(--mut); font-size: 13px; }
+.cp .hl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.cp .hlc { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 8px; background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--tone); border-radius: var(--r); padding: 18px 20px; transition: box-shadow .2s, border-color .2s; }
+.cp .hlc:hover { box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--tone) 80%, transparent); border-color: color-mix(in srgb, var(--tone) 40%, var(--line)); }
+.cp .hlc:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.cp .hlt { display: flex; align-items: center; gap: 10px; }
+.cp .stepn { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--disp); color: #fff; background: var(--tone, var(--b)); }
+.cp .hll { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: color-mix(in srgb, var(--tone) 80%, var(--color-fg)); }
+.cp .hltitle { font-weight: 650; font-size: 16px; line-height: 1.35; } .cp .hldt { font-size: 13.5px; color: var(--mut); line-height: 1.5; }
+.cp .hlstat { font-size: 12.5px; font-weight: 600; } .cp .hlgo { margin-top: auto; font-size: 12.5px; font-weight: 600; color: color-mix(in srgb, var(--tone) 80%, var(--color-fg)); }
+.cp .step { margin-top: 34px; scroll-margin-top: 76px; }
+.cp .stephead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid color-mix(in srgb, var(--b) 30%, var(--line)); }
+.cp .stephead .stepn { width: 34px; height: 34px; font-size: 16px; --tone: var(--b); }
+.cp .stephead h3 { font-size: 24px; } .cp .stephead p { font-size: 13px; color: var(--mut); }
+.cp .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.cp .dealhead { display: flex; align-items: baseline; gap: 14px; margin: 30px 0 0; } .cp .dealhead h3 { font-size: 20px; } .cp .dealhead p { color: var(--mut); font-size: 13px; }
+.cp .disc { position: static; } .cp .db { padding: 0; } .cp .deal { flex-direction: row; overflow: visible; box-shadow: none; }
+@media (max-width: 900px) { .cp .chgrid, .cp .hl, .cp .grid2 { grid-template-columns: 1fr; } }
+</style>
+
+<div class="cp">
+  <nav class="cp-nav" aria-label="Sections">
+    <span class="cp-mark">Competitor<b>Pulse</b></span>
+    <div class="cp-jump"><button type="button" data-goto="overview">Overview</button><button type="button" data-goto="nivea"><span data-draw="logo" data-brand="NIVEA" data-size="xs" data-source="accounts"></span>NIVEA</button><button type="button" data-goto="rojukiss"><span data-draw="logo" data-brand="Rojukiss" data-size="xs" data-source="accounts"></span>Rojukiss</button><button type="button" data-goto="clearnose"><span data-draw="logo" data-brand="Clear Nose" data-size="xs" data-source="accounts"></span>Clear Nose</button><button type="button" data-goto="julasherb"><span data-draw="logo" data-brand="Jula's Herb" data-size="xs" data-source="accounts"></span>Jula's Herb</button><button type="button" data-goto="mizumi"><span data-draw="logo" data-brand="MizuMi" data-size="xs" data-source="accounts"></span>MizuMi</button><button type="button" class="ours" data-goto="garnier"><span data-draw="logo" data-brand="Garnier" data-size="xs" data-source="accounts"></span>Garnier · us</button></div>
+    <span class="cp-upd"><i></i><span data-draw="updated" data-source="posts">—</span></span>
+  </nav>
+
+  <header class="cp-hero" id="overview">
+    <p class="eyebrow">Facial skincare · Thailand · Facebook, Instagram &amp; TikTok</p>
+    <p class="cp-range" data-draw="range" data-source="posts">Data: —</p>
+    <h1>What our competitors are<br><em>doing this week</em></h1>
+    <p class="cp-lede">A twice-weekly read on NIVEA, Rojukiss, Clear Nose, Jula’s Herb and MizuMi, set against our own brand Garnier: launches, year-end and New Year promotions, content style and the moves worth watching.<span data-draw="window" data-source="posts"></span></p>
+    <div class="cp-heads" id="headlines" data-embeddable data-draw="heads" data-source="brand_summary"></div>
+  </header>
+
+  <section class="cp-sec" id="glance" data-embeddable>
+    <div class="cp-sechead"><div><h2>At a glance</h2><p>Last 14 days, facial-care posts only</p></div></div>
+    <div class="cp-glance" data-draw="glance" data-source="brand_summary"></div>
+  </section>
+
+  <section class="cp-sec" id="promotions" data-embeddable data-scope data-pf="comp" style="--b:#D6336C">
+    <div class="cp-sechead"><svg class="ic lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><div><h2>Year-End &amp; New Year Promotions</h2><p>Online marketplaces (Shopee, TikTok Shop) vs offline retail (7-Eleven, Watsons) · one card per post with every product, price and freebie</p></div></div>
+    <div class="pfil" role="group" aria-label="Filter deals by brand"><button type="button" data-pf="comp" aria-pressed="true">All competitors</button><button type="button" data-pf="NIVEA" aria-pressed="false"><i style="background:#1B3FA0"></i>NIVEA</button><button type="button" data-pf="Rojukiss" aria-pressed="false"><i style="background:#E4572E"></i>Rojukiss</button><button type="button" data-pf="Clear Nose" aria-pressed="false"><i style="background:#0E8FA5"></i>Clear Nose</button><button type="button" data-pf="Jula's Herb" aria-pressed="false"><i style="background:#C2367A"></i>Jula's Herb</button><button type="button" data-pf="MizuMi" aria-pressed="false"><i style="background:#2F80D1"></i>MizuMi</button><button type="button" data-pf="Garnier" aria-pressed="false"><i style="background:#1E8E3E"></i>Garnier (us)</button></div>
+    <div class="sbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search placeholder="Search all deals · e.g. ราคา, ลด, กันแดด" aria-label="Search all deals"><span class="hits" data-hits aria-live="polite"></span>
+      <div class="kq"><span>Try:</span><button type="button" data-q="12.12">12.12</button><button type="button" data-q="ลด">ลด</button><button type="button" data-q="แถม">แถม</button><button type="button" data-q="ไลฟ์">ไลฟ์</button><button type="button" data-q="ไมเซล่า">ไมเซล่า</button><button type="button" data-q="กันแดด">กันแดด</button><button type="button" data-q="เซรั่ม">เซรั่ม</button></div></div>
+    <div class="chgrid" id="deals-by-channel" data-embeddable style="margin-top:16px"><span data-chslot></span></div>
+    <div class="dealhead"><h3>Promo notes</h3><p>What each brand is pushing, in one line</p></div>
+    <div class="cp-pcols" data-filterable style="margin-top:14px">
+      <div class="pcol shb" data-brand="NIVEA" style="--b:#1B3FA0"><h3><span data-draw="logo" data-brand="NIVEA" data-size="s" data-source="accounts"></span>NIVEA</h3>
+        <ul data-filterable data-draw="items" data-topic="promo" data-brand="NIVEA" data-source="insights"></ul></div>
+      <div class="pcol shb" data-brand="Rojukiss" style="--b:#E4572E"><h3><span data-draw="logo" data-brand="Rojukiss" data-size="s" data-source="accounts"></span>Rojukiss</h3>
+        <ul data-filterable data-draw="items" data-topic="promo" data-brand="Rojukiss" data-source="insights"></ul></div>
+      <div class="pcol shb" data-brand="Clear Nose" style="--b:#0E8FA5"><h3><span data-draw="logo" data-brand="Clear Nose" data-size="s" data-source="accounts"></span>Clear Nose</h3>
+        <ul data-filterable data-draw="items" data-topic="promo" data-brand="Clear Nose" data-source="insights"></ul></div>
+      <div class="pcol shb" data-brand="Jula's Herb" style="--b:#C2367A"><h3><span data-draw="logo" data-brand="Jula's Herb" data-size="s" data-source="accounts"></span>Jula's Herb</h3>
+        <ul data-filterable data-draw="items" data-topic="promo" data-brand="Jula's Herb" data-source="insights"></ul></div>
+      <div class="pcol shb" data-brand="MizuMi" style="--b:#2F80D1"><h3><span data-draw="logo" data-brand="MizuMi" data-size="s" data-source="accounts"></span>MizuMi</h3>
+        <ul data-filterable data-draw="items" data-topic="promo" data-brand="MizuMi" data-source="insights"></ul></div>
+      <div class="pcol shb" data-brand="Garnier" style="--b:#1E8E3E"><h3><span data-draw="logo" data-brand="Garnier" data-size="s" data-source="accounts"></span>Garnier</h3>
+        <ul data-filterable data-draw="items" data-topic="promo" data-brand="Garnier" data-source="insights"></ul></div>
+    </div>
+  </section>
+
+  <section class="cp-sec cp-two">
+    <div class="card" id="content-mix" data-embeddable>
+      <div class="cp-sechead"><svg class="ic lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><div><h2>Content Mix</h2><p>Share of posts by type · last 30 days</p></div></div>
+      <div data-draw="mixchart" data-source="mix"></div>
+    </div>
+    <div class="card warn" id="watch-out" data-embeddable>
+      <div class="cp-sechead"><svg class="ic lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><h2>Watch Out</h2><p>Across all five competitors</p></div></div>
+      <ul data-draw="items" data-topic="watch" data-source="insights"></ul>
+    </div>
+  </section>
+
+  <section class="cp-sec" id="top-posts" data-embeddable>
+    <div class="cp-sechead"><svg class="ic lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><div><h2>Top Performing Posts</h2><p>Highest engagement · last 30 days</p></div></div>
+    <div class="strip" data-draw="gallery" data-top="1" data-source="posts"></div>
+  </section>
+
+  <template id="old-briefs"><section class="cp-brand" id="nivea" style="--b:#1B3FA0" data-scope>
+    <div class="bhead">
+      <span data-draw="logo" data-brand="NIVEA" data-size="xl" data-source="accounts"></span>
+      <div class="bmeta"><p class="eyebrow">Competitor brief</p><h2>NIVEA</h2><p class="tag">Mass-market leader</p>
+        <div class="chips" data-draw="handles" data-brand="NIVEA" data-source="accounts"></div></div>
+      <div class="kpis k5" data-draw="kpis" data-brand="NIVEA" data-source="brand_summary"></div>
+    </div>
+    <div class="sbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search placeholder="Search NIVEA posts, deals and notes · e.g. ราคา, ลด, กันแดด" aria-label="Search NIVEA posts, deals and notes"><span class="hits" data-hits aria-live="polite"></span>
+      <div class="kq"><span>Try:</span><button type="button" data-q="12.12">12.12</button><button type="button" data-q="ลด 50%">ลด 50%</button><button type="button" data-q="ไลฟ์">ไลฟ์</button><button type="button" data-q="Thiamidol">Thiamidol</button><button type="button" data-q="ไมเซล่า">ไมเซล่า</button><button type="button" data-q="กันแดด">กันแดด</button></div></div>
+    <div class="dealhead"><h3>Deals by product</h3><p>Product, price and freebies as stated in the post · tap the image to open it</p></div>
+    <div class="deals" data-filterable data-draw="promos" data-brand="NIVEA" data-source="promos"></div>
+    <div class="grid5">
+    <article class="block b-new" id="nivea-new" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><div><h3>What’s New</h3><p>Launches, campaigns and faces</p></div><span class="count" data-draw="count" data-topic="new" data-brand="NIVEA" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="new" data-brand="NIVEA" data-source="insights"></ul>
+    </article>
+    <article class="block b-promo" id="nivea-promo" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><div><h3>Promotions</h3><p>Year-end, New Year and live deals</p></div><span class="count" data-draw="count" data-topic="promo" data-brand="NIVEA" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="promo" data-brand="NIVEA" data-source="insights"></ul>
+    </article>
+    <article class="block b-content" id="nivea-content" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><div><h3>Content Style</h3><p>Formats and what performs</p></div><span class="count" data-draw="count" data-topic="content" data-brand="NIVEA" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="content" data-brand="NIVEA" data-source="insights"></ul>
+    </article>
+    <article class="block b-doing" id="nivea-doing" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg><div><h3>Key Moves</h3><p>Channels, partners and positioning</p></div><span class="count" data-draw="count" data-topic="doing" data-brand="NIVEA" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="doing" data-brand="NIVEA" data-source="insights"></ul>
+    </article>
+    <article class="block b-watch wide" id="nivea-watch" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><h3>Watch Out</h3><p>Signals that could hit us</p></div><span class="count" data-draw="count" data-topic="watch" data-brand="NIVEA" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="watch" data-brand="NIVEA" data-source="insights"></ul>
+    </article>
+    </div>
+    <div class="gal-head"><h3>Reference posts</h3><p>Latest facial-care posts · search above to dig through all of them</p></div>
+    <div class="strip" data-filterable data-draw="gallery" data-brand="NIVEA" data-source="posts"></div>
+  </section>
+  <section class="cp-brand" id="rojukiss" style="--b:#E4572E" data-scope>
+    <div class="bhead">
+      <span data-draw="logo" data-brand="Rojukiss" data-size="xl" data-source="accounts"></span>
+      <div class="bmeta"><p class="eyebrow">Competitor brief</p><h2>Rojukiss</h2><p class="tag">Barrier-care challenger</p>
+        <div class="chips" data-draw="handles" data-brand="Rojukiss" data-source="accounts"></div></div>
+      <div class="kpis k5" data-draw="kpis" data-brand="Rojukiss" data-source="brand_summary"></div>
+    </div>
+    <div class="sbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search placeholder="Search Rojukiss posts, deals and notes · e.g. ราคา, ลด, กันแดด" aria-label="Search Rojukiss posts, deals and notes"><span class="hits" data-hits aria-live="polite"></span>
+      <div class="kq"><span>Try:</span><button type="button" data-q="ไลฟ์">ไลฟ์</button><button type="button" data-q="เอส ศุภ">เอส ศุภ</button><button type="button" data-q="Ectoin">Ectoin</button><button type="button" data-q="เซเว่น">เซเว่น</button><button type="button" data-q="Watsons">Watsons</button></div></div>
+    <div class="dealhead"><h3>Deals by product</h3><p>Product, price and freebies as stated in the post · tap the image to open it</p></div>
+    <div class="deals" data-filterable data-draw="promos" data-brand="Rojukiss" data-source="promos"></div>
+    <div class="grid5">
+    <article class="block b-new" id="rojukiss-new" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><div><h3>What’s New</h3><p>Launches, campaigns and faces</p></div><span class="count" data-draw="count" data-topic="new" data-brand="Rojukiss" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="new" data-brand="Rojukiss" data-source="insights"></ul>
+    </article>
+    <article class="block b-promo" id="rojukiss-promo" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><div><h3>Promotions</h3><p>Year-end, New Year and live deals</p></div><span class="count" data-draw="count" data-topic="promo" data-brand="Rojukiss" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="promo" data-brand="Rojukiss" data-source="insights"></ul>
+    </article>
+    <article class="block b-content" id="rojukiss-content" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><div><h3>Content Style</h3><p>Formats and what performs</p></div><span class="count" data-draw="count" data-topic="content" data-brand="Rojukiss" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="content" data-brand="Rojukiss" data-source="insights"></ul>
+    </article>
+    <article class="block b-doing" id="rojukiss-doing" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg><div><h3>Key Moves</h3><p>Channels, partners and positioning</p></div><span class="count" data-draw="count" data-topic="doing" data-brand="Rojukiss" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="doing" data-brand="Rojukiss" data-source="insights"></ul>
+    </article>
+    <article class="block b-watch wide" id="rojukiss-watch" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><h3>Watch Out</h3><p>Signals that could hit us</p></div><span class="count" data-draw="count" data-topic="watch" data-brand="Rojukiss" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="watch" data-brand="Rojukiss" data-source="insights"></ul>
+    </article>
+    </div>
+    <div class="gal-head"><h3>Reference posts</h3><p>Latest facial-care posts · search above to dig through all of them</p></div>
+    <div class="strip" data-filterable data-draw="gallery" data-brand="Rojukiss" data-source="posts"></div>
+  </section>
+  <section class="cp-brand" id="clearnose" style="--b:#0E8FA5" data-scope>
+    <div class="bhead">
+      <span data-draw="logo" data-brand="Clear Nose" data-size="xl" data-source="accounts"></span>
+      <div class="bmeta"><p class="eyebrow">Competitor brief</p><h2>Clear Nose</h2><p class="tag">Fandom-driven sachet brand</p>
+        <div class="chips" data-draw="handles" data-brand="Clear Nose" data-source="accounts"></div></div>
+      <div class="kpis k5" data-draw="kpis" data-brand="Clear Nose" data-source="brand_summary"></div>
+    </div>
+    <div class="sbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search placeholder="Search Clear Nose posts, deals and notes · e.g. ราคา, ลด, กันแดด" aria-label="Search Clear Nose posts, deals and notes"><span class="hits" data-hits aria-live="polite"></span>
+      <div class="kq"><span>Try:</span><button type="button" data-q="TAEYONG">TAEYONG</button><button type="button" data-q="ครีมซอง">ครีมซอง</button><button type="button" data-q="ฝ้า">ฝ้า</button><button type="button" data-q="รูทีน">รูทีน</button><button type="button" data-q="Dark Spot">Dark Spot</button></div></div>
+    <div class="dealhead"><h3>Deals by product</h3><p>Product, price and freebies as stated in the post · tap the image to open it</p></div>
+    <div class="deals" data-filterable data-draw="promos" data-brand="Clear Nose" data-source="promos"></div>
+    <div class="grid5">
+    <article class="block b-new" id="clearnose-new" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><div><h3>What’s New</h3><p>Launches, campaigns and faces</p></div><span class="count" data-draw="count" data-topic="new" data-brand="Clear Nose" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="new" data-brand="Clear Nose" data-source="insights"></ul>
+    </article>
+    <article class="block b-promo" id="clearnose-promo" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><div><h3>Promotions</h3><p>Year-end, New Year and live deals</p></div><span class="count" data-draw="count" data-topic="promo" data-brand="Clear Nose" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="promo" data-brand="Clear Nose" data-source="insights"></ul>
+    </article>
+    <article class="block b-content" id="clearnose-content" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><div><h3>Content Style</h3><p>Formats and what performs</p></div><span class="count" data-draw="count" data-topic="content" data-brand="Clear Nose" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="content" data-brand="Clear Nose" data-source="insights"></ul>
+    </article>
+    <article class="block b-doing" id="clearnose-doing" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg><div><h3>Key Moves</h3><p>Channels, partners and positioning</p></div><span class="count" data-draw="count" data-topic="doing" data-brand="Clear Nose" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="doing" data-brand="Clear Nose" data-source="insights"></ul>
+    </article>
+    <article class="block b-watch wide" id="clearnose-watch" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><h3>Watch Out</h3><p>Signals that could hit us</p></div><span class="count" data-draw="count" data-topic="watch" data-brand="Clear Nose" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="watch" data-brand="Clear Nose" data-source="insights"></ul>
+    </article>
+    </div>
+    <div class="gal-head"><h3>Reference posts</h3><p>Latest facial-care posts · search above to dig through all of them</p></div>
+    <div class="strip" data-filterable data-draw="gallery" data-brand="Clear Nose" data-source="posts"></div>
+  </section>
+  <section class="cp-brand" id="julasherb" style="--b:#C2367A" data-scope>
+    <div class="bhead">
+      <span data-draw="logo" data-brand="Jula's Herb" data-size="xl" data-source="accounts"></span>
+      <div class="bmeta"><p class="eyebrow">Competitor brief</p><h2>Jula's Herb</h2><p class="tag">Thai herbal sachet giant</p>
+        <div class="chips" data-draw="handles" data-brand="Jula's Herb" data-source="accounts"></div></div>
+      <div class="kpis k5" data-draw="kpis" data-brand="Jula's Herb" data-source="brand_summary"></div>
+    </div>
+    <div class="sbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search placeholder="Search Jula's Herb posts, deals and notes · e.g. ราคา, ลด, กันแดด" aria-label="Search Jula's Herb posts, deals and notes"><span class="hits" data-hits aria-live="polite"></span>
+      <div class="kq"><span>Try:</span><button type="button" data-q="กันแดด">กันแดด</button><button type="button" data-q="แตงโม">แตงโม</button><button type="button" data-q="โบว์">โบว์</button><button type="button" data-q="ดีดีครีม">ดีดีครีม</button><button type="button" data-q="เซรั่ม">เซรั่ม</button></div></div>
+    <div class="dealhead"><h3>Deals by product</h3><p>Product, price and freebies as stated in the post · tap the image to open it</p></div>
+    <div class="deals" data-filterable data-draw="promos" data-brand="Jula's Herb" data-source="promos"></div>
+    <div class="grid5">
+    <article class="block b-new" id="julasherb-new" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><div><h3>What’s New</h3><p>Launches, campaigns and faces</p></div><span class="count" data-draw="count" data-topic="new" data-brand="Jula's Herb" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="new" data-brand="Jula's Herb" data-source="insights"></ul>
+    </article>
+    <article class="block b-promo" id="julasherb-promo" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><div><h3>Promotions</h3><p>Year-end, New Year and live deals</p></div><span class="count" data-draw="count" data-topic="promo" data-brand="Jula's Herb" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="promo" data-brand="Jula's Herb" data-source="insights"></ul>
+    </article>
+    <article class="block b-content" id="julasherb-content" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><div><h3>Content Style</h3><p>Formats and what performs</p></div><span class="count" data-draw="count" data-topic="content" data-brand="Jula's Herb" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="content" data-brand="Jula's Herb" data-source="insights"></ul>
+    </article>
+    <article class="block b-doing" id="julasherb-doing" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg><div><h3>Key Moves</h3><p>Channels, partners and positioning</p></div><span class="count" data-draw="count" data-topic="doing" data-brand="Jula's Herb" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="doing" data-brand="Jula's Herb" data-source="insights"></ul>
+    </article>
+    <article class="block b-watch wide" id="julasherb-watch" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><h3>Watch Out</h3><p>Signals that could hit us</p></div><span class="count" data-draw="count" data-topic="watch" data-brand="Jula's Herb" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="watch" data-brand="Jula's Herb" data-source="insights"></ul>
+    </article>
+    </div>
+    <div class="gal-head"><h3>Reference posts</h3><p>Latest facial-care posts · search above to dig through all of them</p></div>
+    <div class="strip" data-filterable data-draw="gallery" data-brand="Jula's Herb" data-source="posts"></div>
+  </section>
+
+  <section class="cp-brand cp-ours" id="garnier" style="--b:#1E8E3E" data-scope>
+    <div class="bhead">
+      <span data-draw="logo" data-brand="Garnier" data-size="xl" data-source="accounts"></span>
+      <div class="bmeta"><span class="ourtag">Our brand</span><h2>Garnier</h2><p class="tag">Our brand · how we stack up against the four competitors</p>
+        <div class="chips" data-draw="handles" data-brand="Garnier" data-source="accounts"></div></div>
+      <div class="kpis k5" data-draw="kpis" data-brand="Garnier" data-source="brand_summary"></div>
+    </div>
+    <div class="card cmpcard" id="garnier-compare" data-embeddable>
+      <div class="cp-sechead"><div><h2>Garnier vs competitors</h2><p>Last 14 days, facial-care posts · our rank among 5 brands on each measure</p></div></div>
+      <div data-draw="compare" data-source="brand_summary"></div>
+    </div>
+    <div class="sbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-search placeholder="Search Garnier posts, deals and notes · e.g. ราคา, ลด, กันแดด" aria-label="Search Garnier posts, deals and notes"><span class="hits" data-hits aria-live="polite"></span>
+      <div class="kq"><span>Try:</span><button type="button" data-q="12.12">12.12</button><button type="button" data-q="แถม">แถม</button><button type="button" data-q="ไมเซล่า">ไมเซล่า</button><button type="button" data-q="มาส์ก">มาส์ก</button><button type="button" data-q="Vitamin C">Vitamin C</button><button type="button" data-q="Clinical">Clinical</button></div></div>
+    <div class="dealhead"><h3>Deals by product</h3><p>Product, price and freebies as stated in the post · tap the image to open it</p></div>
+    <div class="deals" data-filterable data-draw="promos" data-brand="Garnier" data-source="promos"></div>
+    <div class="grid5">
+    <article class="block b-new" id="garnier-new" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><div><h3>What’s New</h3><p>Launches, campaigns and faces</p></div><span class="count" data-draw="count" data-topic="new" data-brand="Garnier" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="new" data-brand="Garnier" data-source="insights"></ul>
+    </article>
+    <article class="block b-promo" id="garnier-promo" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><div><h3>Promotions</h3><p>Year-end, New Year and live deals</p></div><span class="count" data-draw="count" data-topic="promo" data-brand="Garnier" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="promo" data-brand="Garnier" data-source="insights"></ul>
+    </article>
+    <article class="block b-content" id="garnier-content" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><div><h3>Content Style</h3><p>Formats and what performs</p></div><span class="count" data-draw="count" data-topic="content" data-brand="Garnier" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="content" data-brand="Garnier" data-source="insights"></ul>
+    </article>
+    <article class="block b-doing" id="garnier-doing" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg><div><h3>Key Moves</h3><p>Channels, partners and positioning</p></div><span class="count" data-draw="count" data-topic="doing" data-brand="Garnier" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="doing" data-brand="Garnier" data-source="insights"></ul>
+    </article>
+    <article class="block b-watch wide" id="garnier-watch" data-embeddable>
+      <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><h3>How We Compare</h3><p>Gaps and threats vs the four competitors</p></div><span class="count" data-draw="count" data-topic="watch" data-brand="Garnier" data-source="insights"></span></header>
+      <ul data-filterable data-draw="items" data-topic="watch" data-brand="Garnier" data-source="insights"></ul>
+    </article>
+    </div>
+    <div class="gal-head"><h3>Reference posts</h3><p>Latest facial-care posts · search above to dig through all of them</p></div>
+    <div class="strip" data-filterable data-draw="gallery" data-brand="Garnier" data-source="posts"></div>
+  </section>
+
+  </template><div id="brands"></div>
+  <section class="cp-sec" id="accounts">
+    <div class="cp-sechead"><div><h2>Tracked accounts</h2><p>Follower counts are available for TikTok only</p></div></div>
+    <div class="card scroll">
+      <table data-source="accounts" data-row-key="url">
+        <thead><tr><th data-field="brand">Brand</th><th data-field="platform">Platform</th><th data-field="account">Account</th>
+          <th class="num" data-field="followers">Followers</th><th data-field="last_post">Latest facial post</th><th class="num" data-field="posts_scraped">Posts collected</th></tr></thead>
+        <tbody data-draw="acctable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="cp-foot"><p><b>Method.</b> Every morning the ~10 latest posts per account are collected via Apify (Facebook, Instagram, TikTok). Only facial-care posts are kept: body-care posts (e.g. NIVEA Super Glow, lotions) and non-product posts are filtered out by caption keywords. Post types are classified from captions. Deal cards (product, price, discount, freebie, dates) are read from captions by Claude, so prices are as the brand posted them. Garnier is our own brand and is kept out of competitor rankings. Summaries are written by Claude from the same posts, in Thai.</p></footer>
+</div>
+
+<script>
+window.CP = (function () {
+  const BRANDS = ['NIVEA', 'Rojukiss', 'Clear Nose', "Jula's Herb", 'MizuMi'];
+  const OURS = 'Garnier';
+  const ALL = BRANDS.concat([OURS]);
+  const COLOR = { 'NIVEA': '#1B3FA0', 'Rojukiss': '#E4572E', 'Clear Nose': '#0E8FA5', "Jula's Herb": '#C2367A', 'MizuMi': '#2F80D1', 'Garnier': '#1E8E3E' };
+  const TAGLINE = { 'NIVEA': 'Mass-market leader', 'Rojukiss': 'Barrier-care challenger', 'Clear Nose': 'Fandom-driven sachet brand',
+    "Jula's Herb": 'Thai herbal sachet giant', 'MizuMi': 'Sensitive-skin sunscreen leader', 'Garnier': 'Our brand' };
+  const label = (b) => b === OURS ? b + ' (us)' : b;
+  const CAT_EN = { 'โปรโมชั่น / ไลฟ์ขาย': 'Promo & Live', 'พรีเซนเตอร์ / KOL': 'Presenter / KOL', 'สอนใช้ / รูทีน / ความรู้': 'Tutorial & Routine',
+    'อีเวนต์ / แคมเปญ / เทศกาล': 'Event & Campaign', 'สินค้า / เปิดตัวใหม่': 'Product & Launch', 'อื่น ๆ': 'Other' };
+  const CAT_COL = { 'Promo & Live': '#D6336C', 'Presenter / KOL': '#7C5CFC', 'Tutorial & Routine': '#12A594', 'Event & Campaign': '#E08A00', 'Product & Launch': '#4C6EF5', 'Other': '#8A9099' };
+  const cat = (c) => CAT_EN[c] || c || 'Other';
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = (s, yr) => { if (!s) return '—'; const [y, m, d] = s.slice(0, 10).split('-').map(Number); return d + ' ' + MON[m - 1] + (yr ? ' ' + y : ''); };
+  const fmtN = (v) => v == null || v === '' ? '—' : d3.format(',')(Math.round(+v));
+  const fmtK = (v) => { if (v == null || v === '') return '—'; v = +v; return v >= 1e6 ? d3.format('.1f')(v / 1e6) + 'M' : v >= 1e4 ? d3.format('.1~f')(v / 1e3) + 'K' : d3.format(',')(Math.round(v)); };
+  const pct = (v) => v == null ? '—' : d3.format('.0%')(v);
+  const safeUrl = (u) => typeof u === 'string' && /^https?:\/\//.test(u) ? u : null;
+  const safeBlob = (u) => typeof u === 'string' && /^\/_blob\/[0-9a-f]+$/.test(u) ? u : null;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const PLAT = { Instagram: 'IG', Facebook: 'FB', TikTok: 'TikTok' };
+  const ORDER = ['Instagram', 'Facebook', 'TikTok'];
+  const logoUrl = (accounts, brand) => {
+    const mine = accounts.filter((a) => a.brand === brand && safeBlob(a.avatar)).sort((a, b) => ORDER.indexOf(a.platform) - ORDER.indexOf(b.platform));
+    return mine.length ? mine[0].avatar : null;
+  };
+  const logo = (accounts, brand, size) => {
+    const s = el('span', 'logo' + (size ? ' ' + size : '')); s.style.setProperty('--b', COLOR[brand]);
+    const u = accounts ? logoUrl(accounts, brand) : null;
+    if (u) { const i = document.createElement('img'); i.src = u; i.alt = brand + ' logo'; i.loading = 'lazy'; s.append(i); }
+    else s.textContent = brand.split(' ').map((w) => w[0]).join('');
+    return s;
+  };
+  const mark = (node, source, where) => { node.dataset.source = source; node.dataset.where = where; return node; };
+  const status = (t, s) => t.classList.toggle('dash-skeleton', s.status === 'loading');
+  const slug = (b) => b.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  /* search + brand filter: every element with class "sh" carries ._hay (text) and data-brand */
+  const refilter = (scope) => {
+    if (!scope) return;
+    const inp = scope.querySelector('input[data-search]');
+    const q = inp ? inp.value.trim().toLowerCase() : '';
+    const pf = scope.dataset.pf || '';
+    let hits = 0;
+    scope.querySelectorAll('.sh').forEach((n) => {
+      const okQ = !q || (n._hay || '').toLowerCase().includes(q);
+      const okB = !pf || (pf === 'comp' ? n.dataset.brand !== OURS : n.dataset.brand === pf);
+      const show = okQ && okB && !(n.classList.contains('more') && !q);
+      n.hidden = !show; if (show && q) hits++;
+    });
+    scope.querySelectorAll('.shb').forEach((n) => { n.hidden = !!pf && (pf === 'comp' ? n.dataset.brand === OURS : n.dataset.brand !== pf); });
+    scope.querySelectorAll('[data-filterable]').forEach((box) => {
+      const kids = box.querySelectorAll('.sh');
+      box.classList.toggle('allhidden', kids.length > 0 && [...kids].every((k) => k.hidden));
+    });
+    const h = scope.querySelector('[data-hits]');
+    if (h) h.textContent = q ? hits + (hits === 1 ? ' match' : ' matches') : '';
+  };
+  const sh = (node, hay, brand) => { node.classList.add('sh'); node._hay = hay; node.dataset.brand = brand; return node; };
+  const asOf = (posts) => posts.reduce((m, p) => (p.posted > m ? p.posted : m), '');
+  const back = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') - n * 864e5).toISOString().slice(0, 10);
+  return { BRANDS, OURS, ALL, label, refilter, sh, COLOR, TAGLINE, CAT_COL, cat, day, fmtN, fmtK, pct, safeUrl, safeBlob, el, PLAT, logo, mark, status, slug, asOf, back };
+})();
+window.CP.searchIcon = (function () {
+  return () => { const n = 'http://www.w3.org/2000/svg'; const s = document.createElementNS(n, 'svg'); s.setAttribute('class', 'ic'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    const c = document.createElementNS(n, 'circle'); c.setAttribute('cx', '11'); c.setAttribute('cy', '11'); c.setAttribute('r', '7'); const p = document.createElementNS(n, 'path'); p.setAttribute('d', 'M20 20l-4-4'); s.append(c, p); return s; };
+})();
+/* ---------- brand sections: highlights first, then 1 Promotions, 2 Content, 3 Watch out ---------- */
+(function () {
+  const H = (t, a, ...kids) => { const e = document.createElement(t); for (const [k, v] of Object.entries(a || {})) { if (k === 'class') e.className = v; else e.setAttribute(k, v); } kids.flat().forEach((c) => c != null && e.append(c)); return e; };
+  const KW = { 'NIVEA': ['12.12', 'ลด 50%', 'ไลฟ์', 'Thiamidol', 'ไมเซล่า', 'กันแดด'], 'Rojukiss': ['ไลฟ์', 'เอส ศุภ', 'Ectoin', 'เซเว่น', 'Watsons'],
+    'Clear Nose': ['TAEYONG', 'ครีมซอง', 'ฝ้า', 'รูทีน', 'Dark Spot'], "Jula's Herb": ['กันแดด', 'แตงโม', 'โบว์', 'ดีดีครีม', 'เซรั่ม'], 'MizuMi': ['กันแดด', 'UV', 'ผิวแพ้ง่าย', 'ซอง', '7-Eleven'],
+    'Garnier': ['12.12', 'แถม', 'ไมเซล่า', 'มาส์ก', 'Vitamin C', 'Clinical'] };
+  const d = (b) => ({ 'data-brand': b });
+  const items = (b, topic) => H('ul', { 'data-filterable': '', 'data-draw': 'items', 'data-topic': topic, 'data-brand': b, 'data-source': 'insights' });
+  const block = (b, sl, topic, title, sub, cls) => H('article', { class: 'block b-' + topic + (cls ? ' ' + cls : ''), id: sl + '-' + topic, 'data-embeddable': '' },
+    H('header', null, H('div', null, H('h3', null, title), H('p', null, sub)), H('span', { class: 'count', 'data-draw': 'count', 'data-topic': topic, 'data-brand': b, 'data-source': 'insights' })), items(b, topic));
+  const step = (n, sl, key, title, sub, ...body) => H('div', { class: 'step', id: sl + '-step-' + key },
+    H('div', { class: 'stephead' }, H('span', { class: 'stepn' }, String(n)), H('div', null, H('h3', null, title), H('p', null, sub))), ...body);
+  const chcol = (b, ch) => H('div', { class: 'chcol ch-' + ch },
+    H('div', { class: 'chhead' }, H('h4', null, ch === 'online' ? 'Online platforms' : 'Offline retail'), H('p', null, ch === 'online' ? 'Shopee · TikTok Shop · Lazada' : '7-Eleven · Watsons · stores & events')),
+    H('div', Object.assign({ class: 'deals', 'data-filterable': '', 'data-draw': 'chdeals', 'data-ch': ch, 'data-source': 'promos' }, b ? d(b) : {})));
+  window.CP.chcol = chcol;
+  const root = document.getElementById('brands');
+  if (!root) return;
+  CP.ALL.forEach((b) => {
+    const ours = b === CP.OURS, sl = CP.slug(b);
+    const sec = H('section', { class: 'cp-brand' + (ours ? ' cp-ours' : ''), id: sl, style: '--b:' + CP.COLOR[b], 'data-scope': '' });
+    sec.append(H('div', { class: 'bhead' },
+      H('span', { 'data-draw': 'logo', 'data-brand': b, 'data-size': 'xl', 'data-source': 'accounts' }),
+      H('div', { class: 'bmeta' }, ours ? H('span', { class: 'ourtag' }, 'Our brand') : H('p', { class: 'eyebrow' }, 'Competitor brief'), H('h2', null, b),
+        H('p', { class: 'tag' }, ours ? 'Our brand · how we stack up against the five competitors' : CP.TAGLINE[b]),
+        H('div', { class: 'chips', 'data-draw': 'handles', 'data-brand': b, 'data-source': 'accounts' })),
+      H('div', { class: 'kpis k5', 'data-draw': 'kpis', 'data-brand': b, 'data-source': 'brand_summary' })));
+    if (ours) sec.append(H('div', { class: 'card cmpcard', id: sl + '-compare', 'data-embeddable': '' },
+      H('div', { class: 'cp-sechead' }, H('div', null, H('h2', null, 'Garnier vs competitors'), H('p', null, 'Last 14 days, facial-care posts · our rank among 6 brands on each measure'))),
+      H('div', { 'data-draw': 'compare', 'data-source': 'brand_summary' })));
+    sec.append(H('div', { class: 'hlhead' }, H('h3', null, 'Key highlights'), H('p', null, 'The three things to know first · tap one to jump to the detail')),
+      H('div', { class: 'hl', id: sl + '-highlights', 'data-embeddable': '', 'data-draw': 'highlights', 'data-brand': b, 'data-source': 'insights' }));
+    const kq = H('div', { class: 'kq' }, H('span', null, 'Try:'), ...(KW[b] || []).map((k) => H('button', { type: 'button', 'data-q': k }, k)));
+    sec.append(H('div', { class: 'sbar' }, CP.searchIcon(), H('input', { type: 'search', 'data-search': '', placeholder: 'Search ' + b + ' posts, deals and notes · e.g. ราคา, ลด, กันแดด', 'aria-label': 'Search ' + b + ' posts, deals and notes' }),
+      H('span', { class: 'hits', 'data-hits': '', 'aria-live': 'polite' }), kq));
+    sec.append(step(1, sl, 'promo', 'Promotions', 'Deals by channel: online marketplaces vs offline retail',
+      H('div', { class: 'chgrid', id: sl + '-deals', 'data-embeddable': '' }, chcol(b, 'online'), chcol(b, 'offline')),
+      H('div', { class: 'grid2' }, block(b, sl, 'promo', 'Promo notes', 'What the brand is pushing, in one line', 'wide'))));
+    sec.append(step(2, sl, 'content', 'Content', 'Formats, what performs and what is new',
+      H('div', { class: 'grid2' }, block(b, sl, 'content', 'Content style', 'Formats and what performs'), block(b, sl, 'new', 'What’s new', 'Launches, campaigns and faces')),
+      H('div', { class: 'gal-head' }, H('h3', null, 'Reference posts'), H('p', null, 'Latest facial-care posts · search above to dig through all of them')),
+      H('div', { class: 'strip', 'data-filterable': '', 'data-draw': 'gallery', 'data-brand': b, 'data-source': 'posts' })));
+    sec.append(step(3, sl, 'watch', ours ? 'How we compare' : 'Watch out', ours ? 'Gaps and threats vs the five competitors' : 'Signals that could hit Garnier',
+      H('div', { class: 'grid2' }, block(b, sl, 'watch', ours ? 'How we compare' : 'Watch out', ours ? 'Where we are behind or ahead' : 'What to keep an eye on'), block(b, sl, 'doing', 'Key moves', 'Channels, partners and positioning'))));
+    sec.append(step(4, sl, 'community', 'Community & seeding', 'Skindex group mentions and hashtag activity' + (ours ? ' · #GarnierThailand on IG and TikTok' : ''),
+      H('div', { class: 'grid2' }, block(b, sl, 'community', 'Groups & hashtags', 'Who talks about the brand outside its own pages', 'wide'))));
+    root.append(sec);
+  });
+  document.querySelectorAll('[data-chslot]').forEach((slot) => slot.replaceWith(chcol(null, 'online'), chcol(null, 'offline')));
+})();
+</script>
+<script>
+dash.calc('brand_summary', {
+  inputs: ['posts', 'accounts'],
+  title: 'Brand summary · last 14 days',
+  description: 'Five competitors plus our brand Garnier. Facial-care posts in the 14 days up to the latest post in the data, all platforms: post count, share of promo/live posts, average engagement per post, top views, TikTok followers.',
+  fn: (posts, accounts) => {
+    const asOf = posts.reduce((m, p) => (p.posted > m ? p.posted : m), '');
+    if (!asOf) return [];
+    const start = new Date(Date.parse(asOf + 'T00:00:00Z') - 13 * 864e5).toISOString().slice(0, 10);
+    return CP.ALL.map((brand) => {
+      const recent = posts.filter((p) => p.brand === brand && p.posted >= start && p.posted <= asOf);
+      const promo = recent.filter((p) => p.category === 'โปรโมชั่น / ไลฟ์ขาย').length;
+      const eng = recent.map((p) => +p.engagement || 0);
+      const views = recent.map((p) => p.views).filter((v) => v != null).map(Number);
+      const tt = accounts.find((a) => a.brand === brand && a.platform === 'TikTok');
+      return {
+        brand, posts_14d: recent.length,
+        promo_share: recent.length ? Math.round((promo / recent.length) * 100) / 100 : null,
+        avg_engagement: eng.length ? Math.round(eng.reduce((a, b) => a + b, 0) / eng.length) : null,
+        top_views: views.length ? Math.max(...views) : null,
+        tiktok_followers: tt && tt.followers != null ? +tt.followers : null,
+        from: start, as_of: asOf,
+      };
+    });
+  },
+});
+
+dash.calc('mix', {
+  inputs: ['posts'],
+  title: 'Content mix · last 30 days',
+  description: 'Facial-care posts per brand per post type in the 30 days up to the latest post in the data, all platforms.',
+  fn: (posts) => {
+    const asOf = posts.reduce((m, p) => (p.posted > m ? p.posted : m), '');
+    if (!asOf) return [];
+    const start = new Date(Date.parse(asOf + 'T00:00:00Z') - 29 * 864e5).toISOString().slice(0, 10);
+    const rows = [];
+    for (const brand of CP.ALL) {
+      const mine = posts.filter((p) => p.brand === brand && p.posted >= start);
+      const counts = d3.rollup(mine, (v) => v.length, (p) => p.category);
+      for (const [category, n] of counts) rows.push({ brand, category, posts: n, share: Math.round((n / mine.length) * 100) / 100 });
+    }
+    return rows;
+  },
+});
+
+/* jump navigation, keyword chips, brand filter */
+const ROOT = document.querySelector('.cp');
+ROOT.addEventListener('input', (e) => { if (e.target.matches('input[data-search]')) CP.refilter(e.target.closest('[data-scope]')); });
+ROOT.addEventListener('click', (e) => {
+  const kq = e.target.closest('[data-q]');
+  if (kq) {
+    const scope = kq.closest('[data-scope]'); const inp = scope.querySelector('input[data-search]');
+    inp.value = inp.value === kq.dataset.q ? '' : kq.dataset.q; CP.refilter(scope); return;
+  }
+  const pf = e.target.closest('[data-pf]');
+  if (pf) {
+    const scope = pf.closest('[data-scope]'); scope.dataset.pf = pf.dataset.pf;
+    scope.querySelectorAll('[data-pf]').forEach((b) => b.setAttribute('aria-pressed', String(b === pf))); CP.refilter(scope); return;
+  }
+  const t = e.target.closest('[data-goto]');
+  if (!t) return;
+  const dest = document.getElementById(t.dataset.goto);
+  if (dest) dest.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+});
+
+dash.draw('updated', (el) => {
+  const d = dash.data('posts');
+  el.textContent = d.status === 'ok' && d.data.length ? 'Updated ' + CP.day(CP.asOf(d.data), true) : '—';
+});
+
+dash.draw('window', (el) => {
+  const d = dash.data('posts');
+  if (d.status !== 'ok' || !d.data.length) { el.textContent = ''; return; }
+  const a = CP.asOf(d.data);
+  el.textContent = ' Window: ' + CP.day(CP.back(a, 13)) + ' – ' + CP.day(a) + '.';
+});
+
+dash.draw('range', (el) => {
+  const d = dash.data('posts');
+  if (d.status !== 'ok' || !d.data.length) { el.textContent = 'Data: —'; return; }
+  const a = CP.asOf(d.data);
+  el.replaceChildren(CP.el('b', null, 'Data: ' + CP.day(CP.back(a, 13), true) + ' – ' + CP.day(a, true)),
+    CP.el('span', null, 'Brand posts from the last 14 days · updated ' + CP.day(a, true)));
+});
+
+dash.draw('logo', (el) => {
+  const s = dash.data('accounts');
+  el.replaceChildren(CP.logo(s.status === 'ok' ? s.data : null, el.dataset.brand, el.dataset.size || ''));
+});
+
+dash.draw('heads', (el) => {
+  const s = dash.data('brand_summary');
+  CP.status(el, s);
+  if (s.status === 'error') { el.replaceChildren(CP.el('p', 'err', 'Could not load the numbers.')); return; }
+  if (s.status !== 'ok' || !s.data || !s.data.length) { el.replaceChildren(); return; }
+  const r = s.data.filter((x) => x.brand !== CP.OURS);
+  const pick = (k) => r.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0))[0];
+  const defs = [
+    ['Most active', pick('posts_14d'), 'posts_14d', (v) => v + ' facial posts in 14 days'],
+    ['Most promo-driven', pick('promo_share'), 'promo_share', (v) => CP.pct(v) + ' of posts push deals or lives'],
+    ['Highest engagement', pick('avg_engagement'), 'avg_engagement', (v) => CP.fmtN(v) + ' interactions per post'],
+  ];
+  el.replaceChildren(...defs.map(([label, row, field, text]) => {
+    const card = CP.el('div', 'head'); card.style.setProperty('--b', CP.COLOR[row.brand]);
+    const p = CP.mark(CP.el('p', null, text(row[field])), 'brand_summary', 'brand=' + encodeURIComponent(row.brand));
+    p.dataset.field = field;
+    card.append(CP.el('span', null, label), CP.el('b', null, row.brand), p);
+    return card;
+  }));
+});
+
+const KPI = [
+  ['posts_14d', 'Posts · 14d', CP.fmtN], ['promo_share', 'Promo share', CP.pct],
+  ['avg_engagement', 'Avg. eng.', CP.fmtN], ['top_views', 'Top views', CP.fmtK], ['tiktok_followers', 'TikTok followers', CP.fmtK],
+];
+function kpiNodes(row, n) {
+  return KPI.slice(0, n).map(([k, label, f]) => {
+    const box = CP.el('div', 'kpi');
+    const b = CP.mark(CP.el('b', null, f(row[k])), 'brand_summary', 'brand=' + encodeURIComponent(row.brand));
+    b.dataset.field = k;
+    box.append(CP.el('span', null, label), b);
+    return box;
+  });
+}
+
+dash.draw('kpis', (el) => {
+  const s = dash.data('brand_summary');
+  CP.status(el, s);
+  if (s.status !== 'ok' || !s.data) { el.replaceChildren(s.status === 'error' ? CP.el('p', 'err', 'Could not load the numbers.') : ''); return; }
+  const row = s.data.find((r) => r.brand === el.dataset.brand);
+  el.replaceChildren(...(row ? kpiNodes(row, 5) : []));
+});
+
+dash.draw('glance', (el) => {
+  const s = dash.data('brand_summary'), acc = dash.data('accounts'), ins = dash.data('insights');
+  CP.status(el, s);
+  if (s.status === 'error') { el.replaceChildren(CP.el('p', 'err', 'Could not load the numbers.')); return; }
+  if (s.status !== 'ok' || !s.data) { el.replaceChildren(); return; }
+  el.replaceChildren(...s.data.filter((x) => x.brand !== CP.OURS).map((row) => {
+    const card = CP.el('button', 'gcard'); card.type = 'button'; card.dataset.goto = CP.slug(row.brand);
+    card.style.setProperty('--b', CP.COLOR[row.brand]);
+    const head = CP.el('div', 'ghead'); const meta = CP.el('div');
+    meta.append(CP.el('h3', null, row.brand), CP.el('p', null, CP.TAGLINE[row.brand]));
+    head.append(CP.logo(acc.status === 'ok' ? acc.data : null, row.brand), meta, CP.el('span', 'go', 'View brief →'));
+    const k = CP.el('div', 'kpis k4'); k.append(...kpiNodes(row, 4));
+    card.append(head, k);
+    const first = ins.status === 'ok' ? ins.data.filter((r) => r.brand === row.brand && r.topic === 'new').sort((a, b) => a.n - b.n)[0] : null;
+    if (first) {
+      const tm = CP.mark(CP.el('div', 'topmove'), 'insights', 'brand=' + encodeURIComponent(first.brand) + '&topic=new&n=' + first.n);
+      tm.append(CP.el('span', null, 'Top move'), CP.el('p', null, first.title));
+      card.append(tm);
+    }
+    return card;
+  }));
+});
+
+dash.draw('handles', (el) => {
+  const s = dash.data('accounts');
+  if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Could not load accounts.' : ''; return; }
+  el.replaceChildren(...s.data.filter((a) => a.brand === el.dataset.brand && a.posts_scraped > 0).map((a) => {
+    const u = CP.safeUrl(a.url);
+    const c = CP.el(u ? 'a' : 'span', 'chip', CP.PLAT[a.platform] + ' · ' + a.account + (a.followers != null ? ' · ' + CP.fmtK(a.followers) : ''));
+    if (u) { c.href = u; c.target = '_blank'; c.rel = 'noopener'; }
+    return CP.mark(c, 'accounts', 'url=' + encodeURIComponent(a.url || ''));
+  }));
+});
+
+function insightRows(s, topic, brand) {
+  return s.data.filter((r) => r.topic === topic && (brand ? r.brand === brand : r.brand !== CP.OURS))
+    .sort((a, b) => CP.ALL.indexOf(a.brand) - CP.ALL.indexOf(b.brand) || a.n - b.n);
+}
+
+dash.draw('count', (el) => {
+  const s = dash.data('insights');
+  el.textContent = s.status === 'ok' ? String(insightRows(s, el.dataset.topic, el.dataset.brand).length) : '';
+});
+
+dash.draw('items', (el) => {
+  const s = dash.data('insights');
+  CP.status(el, s);
+  if (s.status === 'error') { el.replaceChildren(CP.el('li', 'err', 'Could not load the summary.')); return; }
+  if (s.status !== 'ok') { el.replaceChildren(); return; }
+  const brand = el.dataset.brand || null;
+  const rows = insightRows(s, el.dataset.topic, brand);
+  if (!rows.length) { el.replaceChildren(CP.el('li', 'empty', 'Nothing new in this round.')); return; }
+  el.replaceChildren(...rows.map((r) => {
+    const li = CP.mark(CP.sh(CP.el('li', 'item'), r.title + ' ' + r.detail + ' ' + r.brand, r.brand), 'insights', 'brand=' + encodeURIComponent(r.brand) + '&topic=' + encodeURIComponent(r.topic) + '&n=' + r.n);
+    const body = CP.el('div', 'txt');
+    if (!brand) { const w = CP.el('span', 'who'); const i = document.createElement('i'); i.style.background = CP.COLOR[r.brand]; w.append(i, document.createTextNode(r.brand)); body.append(w); }
+    body.append(CP.el('p', 't', r.title), CP.el('p', 'dt', r.detail));
+    li.append(body);
+    const thumb = CP.safeBlob(r.ref_thumb), link = CP.safeUrl(r.ref_url);
+    if (thumb && link) {
+      const a = CP.el('a', 'ref'); a.href = link; a.target = '_blank'; a.rel = 'noopener';
+      a.setAttribute('aria-label', 'Open reference post on ' + (r.ref_platform || 'social media'));
+      const img = document.createElement('img'); img.src = thumb; img.alt = ''; img.loading = 'lazy'; a.append(img); li.append(a);
+    }
+    return li;
+  }));
+  CP.refilter(el.closest('[data-scope]'));
+});
+
+dash.draw('gallery', (el) => {
+  const s = dash.data('posts');
+  CP.status(el, s);
+  if (s.status === 'error') { el.replaceChildren(CP.el('p', 'err', 'Could not load posts.')); return; }
+  if (s.status !== 'ok') { el.replaceChildren(); return; }
+  const top = el.dataset.top === '1';
+  let rows;
+  if (top) { const start = CP.back(CP.asOf(s.data), 29); rows = s.data.filter((p) => p.posted >= start && p.brand !== CP.OURS).sort((a, b) => (+b.engagement || 0) - (+a.engagement || 0)).slice(0, 10); }
+  else rows = s.data.filter((p) => p.brand === el.dataset.brand).sort((a, b) => (a.posted < b.posted ? 1 : -1));
+  if (!rows.length) { el.replaceChildren(CP.el('p', 'empty', 'No facial-care posts in this round.')); return; }
+  el.replaceChildren(...rows.map((p, i) => {
+    const u = CP.safeUrl(p.url);
+    const card = CP.mark(CP.el(u ? 'a' : 'div', 'post' + (!top && i >= 14 ? ' more' : '')), 'posts', 'url=' + encodeURIComponent(p.url || ''));
+    if (!top) CP.sh(card, (p.caption || '') + ' ' + CP.cat(p.category) + ' ' + p.platform, p.brand);
+    if (u) { card.href = u; card.target = '_blank'; card.rel = 'noopener'; }
+    const media = CP.el('div', 'media'); const t = CP.safeBlob(p.thumb);
+    if (t) { const img = document.createElement('img'); img.src = t; img.alt = p.brand + ' ' + p.platform + ' post, ' + CP.day(p.posted); img.loading = 'lazy'; media.append(img); }
+    else media.append(CP.el('div', 'noimg', 'Text-only post'));
+    media.append(CP.el('span', 'pill', (top ? p.brand + ' · ' : '') + CP.PLAT[p.platform]));
+    if (p.views != null) media.append(CP.el('span', 'pill r', CP.fmtK(p.views) + ' views'));
+    const c = CP.cat(p.category); const tag = CP.el('span', 'cat', c); tag.style.setProperty('--c', CP.CAT_COL[c] || '#8A9099');
+    const meta = CP.el('div', 'meta'); meta.append(CP.el('span', null, CP.day(p.posted)), CP.el('span', null, CP.fmtK(p.engagement) + ' eng.'));
+    const pb = CP.el('div', 'pb'); pb.append(tag, CP.el('p', 'cap', p.caption || ''), meta);
+    card.append(media, pb);
+    return card;
+  }));
+  CP.refilter(el.closest('[data-scope]'));
+});
+
+dash.draw('mixchart', (el) => {
+  const s = dash.data('mix');
+  CP.status(el, s);
+  if (s.status === 'error') { el.replaceChildren(CP.el('p', 'err', 'Could not load the chart.')); return; }
+  if (s.status !== 'ok' || !s.data) { el.replaceChildren(); return; }
+  const cats = Object.keys(CP.CAT_COL);
+  const nodes = CP.ALL.filter((b) => s.data.some((r) => r.brand === b)).map((b) => {
+    const rows = s.data.filter((r) => r.brand === b).map((r) => ({ ...r, en: CP.cat(r.category) })).sort((x, y) => cats.indexOf(x.en) - cats.indexOf(y.en));
+    const total = d3.sum(rows, (r) => r.posts);
+    const row = CP.el('div', 'mixrow'); const bar = CP.el('div', 'bar');
+    bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', b + ': ' + rows.map((r) => r.en + ' ' + CP.pct(r.share)).join(', '));
+    rows.forEach((r) => {
+      const seg = CP.mark(CP.el('span', 'seg', r.share >= 0.1 ? CP.pct(r.share) : ''), 'mix', 'brand=' + encodeURIComponent(b) + '&category=' + encodeURIComponent(r.category));
+      seg.style.flex = String(r.posts); seg.style.background = CP.CAT_COL[r.en] || '#8A9099';
+      seg.title = r.en + ': ' + r.posts + ' of ' + total + ' posts (' + CP.pct(r.share) + ')';
+      bar.append(seg);
+    });
+    if (b === CP.OURS) row.classList.add('ours');
+    row.append(CP.el('span', 'mixlab', CP.label(b)), bar, CP.el('span', 'mixn', String(total)));
+    return row;
+  });
+  const legend = CP.el('div', 'legend');
+  cats.filter((c) => s.data.some((r) => CP.cat(r.category) === c)).forEach((c) => {
+    const sp = CP.el('span'); const i = document.createElement('i'); i.style.background = CP.CAT_COL[c]; sp.append(i, document.createTextNode(c)); legend.append(sp);
+  });
+  el.replaceChildren(...nodes, legend);
+});
+
+dash.draw('acctable', (tb) => {
+  const s = dash.data('accounts');
+  tb.replaceChildren();
+  if (s.status === 'error') { const td = tb.insertRow().insertCell(); td.colSpan = 6; td.className = 'err'; td.textContent = 'Could not load accounts.'; return; }
+  if (s.status !== 'ok') return;
+  s.data.slice().sort((a, b) => CP.ALL.indexOf(a.brand) - CP.ALL.indexOf(b.brand)).forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(r.url || '');
+    tr.insertCell().textContent = CP.label(r.brand); tr.insertCell().textContent = r.platform;
+    const a = tr.insertCell(); const u = CP.safeUrl(r.url);
+    if (u) { const ln = document.createElement('a'); ln.href = u; ln.target = '_blank'; ln.rel = 'noopener'; ln.textContent = r.account; a.append(ln); } else a.textContent = r.account;
+    const f = tr.insertCell(); f.className = 'num'; f.textContent = r.followers == null ? '—' : CP.fmtN(r.followers);
+    tr.insertCell().textContent = CP.day(r.last_post, true);
+    const n = tr.insertCell(); n.className = 'num'; n.textContent = r.posts_scraped;
+  });
+});
+
+/* ---------- promotion cards: product, price, discount, freebie ---------- */
+const MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function period(a, b) {
+  const p = (s) => s ? s.split('-').map(Number) : null; const x = p(a), y = p(b);
+  if (x && y) {
+    if (a === b) return x[2] + ' ' + MONS[x[1] - 1];
+    return x[1] === y[1] ? x[2] + '–' + y[2] + ' ' + MONS[y[1] - 1] : x[2] + ' ' + MONS[x[1] - 1] + ' – ' + y[2] + ' ' + MONS[y[1] - 1];
+  }
+  if (y) return 'Until ' + y[2] + ' ' + MONS[y[1] - 1];
+  if (x) return 'From ' + x[2] + ' ' + MONS[x[1] - 1];
+  return 'Ongoing';
+}
+const baht = (v) => '฿' + d3.format(',')(v);
+
+dash.draw('promos', (el) => {
+  const s = dash.data('promos'), acc = dash.data('accounts'), ps = dash.data('posts');
+  CP.status(el, s);
+  if (s.status === 'error') { el.replaceChildren(CP.el('p', 'err', 'Could not load promotions.')); return; }
+  if (s.status !== 'ok') { el.replaceChildren(); return; }
+  const brand = el.dataset.brand || null;
+  const asOf = ps.status === 'ok' ? CP.asOf(ps.data) : '';
+  const live = (r) => !(r.ends && asOf && r.ends < asOf);
+  const rows = s.data.filter((r) => !brand || r.brand === brand)
+    .sort((a, b) => (live(b) - live(a)) || ((b.posted || '') > (a.posted || '') ? 1 : -1) || CP.ALL.indexOf(a.brand) - CP.ALL.indexOf(b.brand));
+  if (!rows.length) { el.replaceChildren(CP.el('p', 'empty', 'No product deals spotted in this round.')); return; }
+  el.replaceChildren(...rows.map((r) => {
+    const card = CP.mark(CP.sh(CP.el('article', 'deal' + (live(r) ? '' : ' ended')), [r.product, r.type, r.deal, r.gift, r.channel, r.brand, r.tags || ''].join(' '), r.brand),
+      'promos', 'product=' + encodeURIComponent(r.product) + '&ref_url=' + encodeURIComponent(r.ref_url || ''));
+    card.style.setProperty('--b', CP.COLOR[r.brand]);
+    const u = CP.safeUrl(r.ref_url), t = CP.safeBlob(r.thumb);
+    const img = CP.el(u ? 'a' : 'div', 'dimg');
+    if (u) { img.href = u; img.target = '_blank'; img.rel = 'noopener'; img.setAttribute('aria-label', 'Open the ' + r.brand + ' post for ' + r.product); }
+    if (t) { const i = document.createElement('img'); i.src = t; i.alt = ''; i.loading = 'lazy'; img.append(i); } else img.append(CP.el('div', 'noimg', 'No image'));
+    if (r.discount != null) { const d = CP.el('span', 'disc', (r.price == null ? 'Up to ' : '') + '−' + r.discount + '%'); d.dataset.field = 'discount'; img.append(d); }
+    if (r.ref_platform) img.append(CP.el('span', 'pill r', CP.PLAT[r.ref_platform] || r.ref_platform));
+    const body = CP.el('div', 'db');
+    const top = CP.el('div', 'dtop'); top.append(CP.logo(acc.status === 'ok' ? acc.data : null, r.brand, 'xs'), CP.el('span', 'dbrand', CP.label(r.brand)), CP.el('span', 'dtype', r.type));
+    const price = CP.el('div', 'price');
+    if (r.price != null) {
+      const b = CP.el('b', null, (r.type === 'Event deal' || r.type === 'Everyday price') && r.was_price == null ? 'from ' + baht(r.price) : baht(r.price)); b.dataset.field = 'price'; price.append(b);
+      if (r.was_price != null) { const w = CP.el('s', null, baht(r.was_price)); w.dataset.field = 'was_price'; price.append(w); }
+    } else price.append(CP.el('b', 'nop', r.type));
+    body.append(top, CP.el('h4', 'dprod', r.product), price);
+    if (r.gift) { const g = CP.el('p', 'gift'); g.append(CP.el('span', 'gl', 'Free / bonus'), document.createTextNode(r.gift)); body.append(g); }
+    if (r.deal) body.append(CP.el('p', 'dnote', r.deal));
+    const meta = CP.el('div', 'dmeta');
+    meta.append(CP.el('span', 'chan', r.channel || '—'), CP.el('span', 'when', live(r) ? period(r.starts, r.ends) : 'Ended ' + period(r.ends, r.ends)));
+    body.append(meta);
+    card.append(img, body);
+    return card;
+  }));
+  CP.refilter(el.closest('[data-scope]'));
+});
+
+const ONLINE = /tiktok|shopee|lazada|online|live|line shopping/i;
+const OFFLINE = /7-?eleven|seven|watsons|lotus|big ?c|tops|boots|eveandboy|beautrium|store|retail|event|เซเว่น|วัตสัน|โลตัส/i;
+const chOf = (c) => { const on = ONLINE.test(c || ''), off = OFFLINE.test(c || ''); return { online: on || !off, offline: off }; };
+const SUBS = { online: [['Shopee', /shopee/i], ['TikTok Shop', /tiktok/i], ['Lazada', /lazada/i]], offline: [['7-Eleven', /7-?eleven|เซเว่น/i], ['Watsons', /watsons|วัตสัน/i], ['Other stores & events', /./]] };
+function dealGroups(rows, asOf) {
+  const live = (r) => !(r.ends && asOf && r.ends < asOf);
+  const m = new Map();
+  rows.forEach((r) => { const k = r.ref_url || r.product; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return [...m.values()].map((rs) => ({ rows: rs, first: rs[0], live: rs.some(live), ch: chOf(rs[0].channel) }))
+    .sort((a, b) => (b.live - a.live) || ((b.first.posted || '') > (a.first.posted || '') ? 1 : -1) || CP.ALL.indexOf(a.first.brand) - CP.ALL.indexOf(b.first.brand));
+}
+function priceNode(r) {
+  const price = CP.el('div', 'price');
+  if (r.price != null) {
+    const b = CP.el('b', null, (r.type === 'Event deal' || r.type === 'Everyday price') && r.was_price == null ? 'from ' + baht(r.price) : baht(r.price)); b.dataset.field = 'price'; price.append(b);
+    if (r.was_price != null) { const w = CP.el('s', null, baht(r.was_price)); w.dataset.field = 'was_price'; price.append(w); }
+  } else price.append(CP.el('b', 'nop', r.type));
+  if (r.discount != null) { const d = CP.el('span', 'disc', (r.price == null ? 'up to ' : '') + '−' + r.discount + '%'); d.dataset.field = 'discount'; price.append(d); }
+  return price;
+}
+dash.draw('chdeals', (el) => {
+  const s = dash.data('promos'), acc = dash.data('accounts'), ps = dash.data('posts');
+  CP.status(el, s);
+  if (s.status === 'error') { el.replaceChildren(CP.el('p', 'err', 'Could not load promotions.')); return; }
+  if (s.status !== 'ok') { el.replaceChildren(); return; }
+  const brand = el.dataset.brand || null, ch = el.dataset.ch;
+  const asOf = ps.status === 'ok' ? CP.asOf(ps.data) : '';
+  const groups = dealGroups(s.data.filter((r) => !brand || r.brand === brand), asOf).filter((g) => g.ch[ch]);
+  const sum = CP.el('div', 'chsum');
+  SUBS[ch].forEach(([name, rx], i) => {
+    const n = groups.filter((g) => rx.test(g.first.channel || '') && !SUBS[ch].slice(0, i).some(([, r2]) => r2.test(g.first.channel || ''))).length;
+    if (n || i < 2) sum.append(CP.el('span', n ? 'on' : null, name + ' ' + n));
+  });
+  if (!groups.length) { el.replaceChildren(sum, CP.el('p', 'empty', ch === 'online' ? 'No online deals spotted in posts this round.' : 'No offline retail deals spotted in posts this round.')); return; }
+  el.replaceChildren(sum, ...groups.map((g) => {
+    const f = g.first, multi = g.rows.length > 1;
+    const hay = g.rows.map((r) => [r.product, r.type, r.deal, r.gift, r.channel, r.tags || ''].join(' ')).join(' ') + ' ' + f.brand;
+    const card = CP.sh(CP.el('article', 'deal' + (g.live ? '' : ' ended')), hay, f.brand);
+    card.style.setProperty('--b', CP.COLOR[f.brand]);
+    const u = CP.safeUrl(f.ref_url), t = CP.safeBlob(f.thumb);
+    const img = CP.el(u ? 'a' : 'div', 'dthumb');
+    if (u) { img.href = u; img.target = '_blank'; img.rel = 'noopener'; img.setAttribute('aria-label', 'Open the ' + f.brand + ' post'); }
+    if (t) { const i = document.createElement('img'); i.src = t; i.alt = ''; i.loading = 'lazy'; img.append(i); } else img.append(CP.el('div', 'noimg', 'No image'));
+    if (f.ref_platform) img.append(CP.el('span', 'pill', CP.PLAT[f.ref_platform] || f.ref_platform));
+    const body = CP.el('div', 'db');
+    const top = CP.el('div', 'dtop');
+    top.append(CP.logo(acc.status === 'ok' ? acc.data : null, f.brand, 'xs'), CP.el('span', 'dbrand', CP.label(f.brand)), CP.el('span', 'dch', f.channel || '—'));
+    const when = CP.el('span', 'when', g.live ? period(f.starts, f.ends) : 'Ended ' + period(f.ends, f.ends)); top.append(when);
+    body.append(top, CP.el('h4', 'dprod', multi ? (f.deal || f.type) + ' · ' + g.rows.length + ' items' : f.product));
+    const ul = CP.el('ul', 'dl');
+    g.rows.forEach((r) => {
+      const li = CP.mark(CP.el('li'), 'promos', 'product=' + encodeURIComponent(r.product) + '&ref_url=' + encodeURIComponent(r.ref_url || ''));
+      if (multi) li.append(CP.el('span', 'dlp', r.product));
+      li.append(priceNode(r));
+      if (r.gift) { const gp = CP.el('p', 'gift'); gp.append(CP.el('span', 'gl', 'Free / bonus'), document.createTextNode(r.gift)); li.append(gp); }
+      ul.append(li);
+    });
+    body.append(ul);
+    if (!multi && f.deal) body.append(CP.el('p', 'dnote', f.deal));
+    card.append(img, body);
+    return card;
+  }));
+  CP.refilter(el.closest('[data-scope]'));
+});
+
+/* ---------- key highlights: 1 promotions, 2 content, 3 watch out ---------- */
+dash.draw('highlights', (el) => {
+  const s = dash.data('insights'), pr = dash.data('promos'), ps = dash.data('posts');
+  CP.status(el, s);
+  if (s.status === 'error') { el.replaceChildren(CP.el('p', 'err', 'Could not load the summary.')); return; }
+  if (s.status !== 'ok') { el.replaceChildren(); return; }
+  const b = el.dataset.brand, ours = b === CP.OURS, sl = CP.slug(b);
+  const steps = [['promo', 'Promotions', '#D6336C'], ['content', 'Content', '#7C5CFC'], ['watch', ours ? 'How we compare' : 'Watch out', '#D9480F']];
+  el.replaceChildren(...steps.map(([topic, label, tone], i) => {
+    const r = s.data.filter((x) => x.brand === b && x.topic === topic).sort((x, y) => x.n - y.n)[0];
+    const card = CP.el('button', 'hlc'); card.type = 'button'; card.dataset.goto = sl + '-step-' + topic; card.style.setProperty('--tone', tone);
+    const head = CP.el('div', 'hlt'); head.append(CP.el('span', 'stepn', String(i + 1)), CP.el('span', 'hll', label));
+    card.append(head);
+    if (r) {
+      const t = CP.mark(CP.el('p', 'hltitle', r.title), 'insights', 'brand=' + encodeURIComponent(b) + '&topic=' + topic + '&n=' + r.n);
+      card.append(t, CP.el('p', 'hldt', r.detail));
+    } else card.append(CP.el('p', 'hldt', 'Nothing new in this round.'));
+    if (topic === 'promo' && pr.status === 'ok') {
+      const asOf = ps.status === 'ok' ? CP.asOf(ps.data) : '';
+      const gs = dealGroups(pr.data.filter((x) => x.brand === b), asOf).filter((g) => g.live);
+      card.append(CP.el('p', 'hlstat', 'Live deals · online ' + gs.filter((g) => g.ch.online).length + ' · offline ' + gs.filter((g) => g.ch.offline).length));
+    }
+    card.append(CP.el('span', 'hlgo', 'See details ↓'));
+    return card;
+  }));
+});
+
+/* ---------- Garnier vs competitors ---------- */
+const CMP = [['posts_14d', 'Posts · 14d', CP.fmtN], ['promo_share', 'Promo share', CP.pct], ['avg_engagement', 'Avg. engagement', CP.fmtN],
+  ['top_views', 'Top views', CP.fmtK], ['tiktok_followers', 'TikTok followers', CP.fmtK]];
+dash.draw('compare', (el) => {
+  const s = dash.data('brand_summary');
+  CP.status(el, s);
+  if (s.status === 'error') { el.replaceChildren(CP.el('p', 'err', 'Could not load the numbers.')); return; }
+  if (s.status !== 'ok' || !s.data || !s.data.length) { el.replaceChildren(); return; }
+  const rows = s.data.slice().sort((a, b) => CP.ALL.indexOf(a.brand) - CP.ALL.indexOf(b.brand));
+  const ours = rows.find((r) => r.brand === CP.OURS);
+  const ranks = CP.el('div', 'ranks');
+  CMP.forEach(([k, lab]) => {
+    if (!ours || ours[k] == null) return;
+    const rk = 1 + rows.filter((r) => r[k] != null && r[k] > ours[k]).length, of = rows.filter((r) => r[k] != null).length;
+    const c = CP.el('div', 'rank' + (rk === 1 ? ' good' : rk >= of - 1 ? ' bad' : ''));
+    c.append(CP.el('span', null, lab), CP.el('b', null, '#' + rk), CP.el('i', null, 'of ' + of));
+    ranks.append(c);
+  });
+  const tbl = CP.el('div', 'cmp'); tbl.setAttribute('role', 'table');
+  const hr = CP.el('div', 'cr ch'); hr.setAttribute('role', 'row'); hr.append(CP.el('span', null, 'Brand'), ...CMP.map(([, l]) => CP.el('span', null, l))); tbl.append(hr);
+  rows.forEach((r) => {
+    const tr = CP.el('div', 'cr' + (r.brand === CP.OURS ? ' ours' : '')); tr.setAttribute('role', 'row'); tr.style.setProperty('--b', CP.COLOR[r.brand]);
+    const nm = CP.el('span', 'cn'); const dot = document.createElement('i'); nm.append(dot, document.createTextNode(CP.label(r.brand))); tr.append(nm);
+    CMP.forEach(([k, , f]) => {
+      const max = d3.max(rows, (x) => x[k]) || 1;
+      const cell = CP.mark(CP.el('span', 'cv'), 'brand_summary', 'brand=' + encodeURIComponent(r.brand)); cell.dataset.field = k;
+      const bar = CP.el('em'); bar.style.width = (r[k] == null ? 0 : Math.max(3, 100 * r[k] / max)) + '%';
+      cell.append(CP.el('b', null, f(r[k])), bar); tr.append(cell);
+    });
+    tbl.append(tr);
+  });
+  el.replaceChildren(ranks, tbl);
+});
+</script>
+
+</body>
+</html>
